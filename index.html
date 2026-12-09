@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <title>High Injury Network Progress Dashboard</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect width=%2716%27 height=%2716%27 rx=%273%27 fill=%27%23005370%27/%3E%3Crect y=%2711%27 width=%2716%27 height=%273%27 fill=%27%23FFCF12%27/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -32,18 +33,19 @@
       <label class="check"><input type="checkbox" id="lyTr" checked><span class="sw sw-tr"></span>HIN, treated</label>
     </section>
 
-    <section class="card">
+    <section class="card grow">
       <h2>Treatment filter</h2>
-      <p class="sub">Toggle treatments on to count only HIN segments that have them as treated. The year uses each treatment’s own install date.</p>
+      <p class="sub">Select treatments to count only HIN segments that have them. Selected treatments are colored on the map.</p>
       <div class="chips" id="chips"></div>
-      <label class="field">Match
-        <select id="mode"><option value="any">Any selected</option><option value="all">All selected</option></select>
-      </label>
-      <button class="chip" id="clear" type="button">Clear filters</button>
+      <p class="sub" id="multiNote" hidden><span class="dot" style="background:#fff"></span> More than one selected treatment</p>
+      <div class="row">
+        <select id="mode" aria-label="Match mode"><option value="any">Match any selected</option><option value="all">Match all selected</option></select>
+        <button class="chip" id="clear" type="button">Clear</button>
+      </div>
     </section>
   </aside>
 
-  <!-- Right column: map on top, slider and charts below -->
+  <!-- Right column: map on top, charts below -->
   <main class="right">
     <section class="card mapcard">
       <div id="map"></div>
@@ -52,15 +54,20 @@
           <button class="chip" id="clearYear" type="button" hidden>Show all years</button></div>
         <div class="sliderrow">
           <button class="chip" id="play" type="button">▶ Play</button>
-          <input type="range" id="yr" min="2000" max="2026" value="2026" step="1">
+          <input type="range" id="yr" min="2000" max="2026" value="2026" step="1" aria-label="Year">
         </div>
       </div>
     </section>
 
-
     <section class="charts">
-      <div class="card"><h2>Percent of HIN treated by year <span class="sub">(click a bar to show only that year)</span></h2><div class="cv"><canvas id="c1"></canvas></div></div>
-      <div class="card"><h2>Percent of HIN treated</h2><div class="cv"><canvas id="c2"></canvas></div></div>
+      <div class="card chartcard">
+        <h2>Percent of HIN treated by year</h2><div class="sub">Click a bar to show only that year</div>
+        <div class="cv"><canvas id="c1"></canvas></div>
+      </div>
+      <div class="card chartcard">
+        <h2>Percent of HIN treated</h2><div class="sub">Share of total HIN length</div>
+        <div class="cv"><canvas id="c2"></canvas></div>
+      </div>
     </section>
   </main>
 </div>

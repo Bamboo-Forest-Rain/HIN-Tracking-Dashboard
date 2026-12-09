@@ -1,7 +1,8 @@
 (function () {
   'use strict';
 
-  var DATA_URL = 'streets_slim.geojson';   // always loaded from next to index.html
+  // The data file is looked for in these places, in order (replace it each year, see README.md)
+  var DATA_URLS = ['data/streets_slim.geojson', 'streets_slim.geojson', 'st_centerline_projects.geojson'];
   var $ = function (id) { return document.getElementById(id); };
   var css = function (v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); };
 
@@ -16,6 +17,10 @@
     roundabout: 'Roundabout'
   };
   var label = function (k) { return NAMES[k] || k; };
+
+  // One color per treatment (red/green are reserved for HIN / treated HIN, cyan for the selected segment)
+  var PALETTE = ['#FFCF12', '#4dabf7', '#f783ac', '#ff922b', '#b197fc', '#e599f7', '#d9a066', '#adb5bd', '#ffd8a8', '#74c0fc'];
+  var MULTI = '#ffffff', HILITE = '#00e5ff';
 
   // ---------- Map ----------
   var map = L.map('map', { preferCanvas: true, zoomControl: false }).setView([39.99, -75.14], 11);
@@ -34,6 +39,7 @@
     '+lat_0=39.33333333333334 +lon_0=-77.75 +x_0=600000 +y_0=0 +datum=NAD83 +units=us-ft +no_defs');
 
   var rows = [], keys = [], bin = [], dateCol = {}, sel = new Set();
+  var selF = null, hlL = null, rebuilding = false;   // selected map segment and its highlight
   var yearSel = null;               // set by clicking a bar: show only segments first treated that year
   var streetsL = null, unL = null, trL = null, c1 = null, c2 = null, timer = null, pending = false;
 
@@ -47,6 +53,7 @@
     return c.map(reproject);
   }
   function firstCoord(c) { return typeof c[0] === 'number' ? c : firstCoord(c[0]); }
+  function tColor(k) { return PALETTE[bin.indexOf(k) % PALETTE.length]; }
   function curYear() { return +$('yr').value; }
 
   // ---------- Load data ----------
@@ -128,10 +135,18 @@
     var el = $('chips'); el.innerHTML = '';
     bin.forEach(function (k) {
       var b = document.createElement('button');
-      b.type = 'button'; b.className = 'chip' + (sel.has(k) ? ' on' : ''); b.textContent = label(k);
+      b.type = 'button'; b.className = 'chip' + (sel.has(k) ? ' on' : '');
+      b.innerHTML = '<span class="dot" style="background:' + tColor(k) + '"></span>';
+      b.appendChild(document.createTextNode(label(k)));
       b.onclick = function () { if (sel.has(k)) sel.delete(k); else sel.add(k); drawChips(); update(); };
       el.appendChild(b);
     });
+  }
+  // Color of a treated segment: its treatment's color when a filter is on, white if it has several of them
+  function segColor(r) {
+    if (!sel.size) return null;
+    var on = Array.from(sel).filter(function (k) { return r.a[k]; });
+    return on.length === 1 ? tColor(on[0]) : MULTI;
   }
 
   // ---------- Map layers ----------
@@ -139,16 +154,39 @@
     var p = f.properties;
     var t = bin.filter(function (k) { return isOn(p[k]); })
       .map(function (k) { return label(k) + ' (' + (year(p[dateCol[k]]) || 'n/a') + ')'; });
+    var segId = p.SEG_ID != null && p.SEG_ID !== '' ? p.SEG_ID : 'n/a';
     return '<b>' + (p.STNAME || 'Segment') + '</b><br>' +
+      'Segment ID: ' + segId + '<br>' +
       Math.round(num(p.LENGTH) || 0).toLocaleString() + ' ft<br>' +
       (t.length ? 'Treatments: ' + t.join(', ') : 'No treatment installed');
   }
   function hinLayer(list, color) {
     return L.geoJSON(list, {
-      renderer: canvas, style: { color: color, weight: 3.5, opacity: 0.95 },
-      onEachFeature: function (f, l) { l.bindPopup(function () { return popup(f); }); }
+      renderer: canvas,
+      style: function (f) { return { color: f._c || color, weight: 3.5, opacity: 0.95 }; },
+      onEachFeature: function (f, l) {
+        l.bindPopup(function () { return popup(f); });
+        l.on('click', function () { selF = f; drawHL(); });   // registered after bindPopup so it runs last
+      }
     });
   }
+
+  // Highlight of the clicked segment: dark outline + bright cyan line, drawn on top of the other map layers
+  function drawHL() {
+    if (hlL) { map.removeLayer(hlL); hlL = null; }
+    if (!selF) return;
+    var mk = function (color, w, o) {
+      return L.geoJSON(selF, { renderer: canvas, interactive: false, style: { color: color, weight: w, opacity: o, lineCap: 'round' } });
+    };
+    hlL = L.layerGroup([mk('#000', 13, 0.65), mk(HILITE, 7, 1)]).addTo(map);
+  }
+  // Clear the highlight only when the popup of the highlighted segment closes
+  map.on('popupclose', function (e) {
+    if (rebuilding) return;
+    var src = e.popup && e.popup._source;
+    if (src && src.feature === selF) { selF = null; drawHL(); }
+  });
+
   function syncLayers() {
     [[streetsL, 'lyStreets'], [unL, 'lyUn'], [trL, 'lyTr']].forEach(function (p) {
       if (!p[0]) return;
@@ -158,6 +196,7 @@
     });
     if (streetsL && map.hasLayer(streetsL)) streetsL.bringToBack();
     if (trL && map.hasLayer(trL)) trL.bringToFront();
+    if (selF) drawHL();                 // keep the highlight above re-added layers
   }
 
   // ---------- Update everything ----------
@@ -166,7 +205,7 @@
     var total = 0, tl = 0, trList = [], unList = [];
     rows.forEach(function (r) {
       total += r.len;
-      if (isTreated(r)) { tl += r.len; trList.push(r.f); } else unList.push(r.f);
+      if (isTreated(r)) { tl += r.len; r.f._c = segColor(r); trList.push(r.f); } else { r.f._c = null; unList.push(r.f); }
     });
     var pct = total ? tl / total * 100 : 0;
     $('k1').textContent = (total / 5280).toFixed(1);
@@ -176,11 +215,15 @@
     $('yrLabel').textContent = yearSel != null ? 'Only segments first treated in ' + yearSel : 'Treated through ' + curYear();
     $('clearYear').hidden = yearSel == null;
 
+    rebuilding = true;                 // removing layers closes popups; keep the highlight meanwhile
     if (unL) map.removeLayer(unL);
     if (trL) map.removeLayer(trL);
     unL = hinLayer(unList, '#ff6b6b');
     trL = hinLayer(trList, '#51cf66');
     syncLayers();
+    rebuilding = false;
+    drawHL();
+    $('multiNote').hidden = sel.size < 2;
     drawCharts(pct, total);
   }
   function scheduleUpdate() {            // keeps slider dragging smooth
@@ -259,9 +302,16 @@
   $('mode').onchange = update;
   $('clear').onclick = function () { sel.clear(); drawChips(); update(); };
 
-  fetch(DATA_URL).then(function (r) { if (!r.ok) throw 0; return r.json(); })
-    .then(load)
-    .catch(function () {
-      $('status').textContent = 'Could not load ' + DATA_URL + '. Put it next to index.html and open the page through a local web server (python3 -m http.server).';
-    });
+  function fetchData(i) {
+    return fetch(DATA_URLS[i], { cache: 'no-cache' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .catch(function (err) {
+        if (i + 1 < DATA_URLS.length) return fetchData(i + 1);   // try the next location
+        throw err;
+      });
+  }
+  fetchData(0).then(load).catch(function (err) {
+    $('status').textContent = 'Could not load the data file (' + err.message + '). Put streets_slim.geojson next to index.html or in a data folder, with this exact lower-case name.';
+    console.error('Data file failed to load. Tried:', DATA_URLS, err);
+  });
 })();
