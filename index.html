@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>High Injury Network Progress Dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&family=Open+Sans:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>High Injury Network: Treatment Progress</h1>
+  <div class="sub" id="status">Loading data…</div>
+</header>
+
+<div class="layout">
+  <!-- Left column: numbers and filters -->
+  <aside class="left">
+    <section class="card kpis">
+      <div class="kpi"><div class="v" id="k1">–</div><div class="l">HIN length (miles)</div></div>
+      <div class="kpi"><div class="v" id="k2">–</div><div class="l">HIN treated (miles)</div></div>
+      <div class="kpi"><div class="v ok" id="k3">–</div><div class="l">% of HIN treated</div></div>
+    </section>
+
+    <section class="card">
+      <h2>Map layers</h2>
+      <label class="check"><input type="checkbox" id="lyStreets" checked><span class="sw sw-street"></span>All street lines</label>
+      <label class="check"><input type="checkbox" id="lyUn" checked><span class="sw sw-un"></span>HIN, not treated</label>
+      <label class="check"><input type="checkbox" id="lyTr" checked><span class="sw sw-tr"></span>HIN, treated</label>
+    </section>
+
+    <section class="card">
+      <h2>Treatment filter</h2>
+      <p class="sub">Toggle treatments on to count only HIN segments that have them as treated. The year uses each treatment’s own install date.</p>
+      <div class="chips" id="chips"></div>
+      <label class="field">Match
+        <select id="mode"><option value="any">Any selected</option><option value="all">All selected</option></select>
+      </label>
+      <button class="chip" id="clear" type="button">Clear filters</button>
+    </section>
+  </aside>
+
+  <!-- Right column: map on top, slider and charts below -->
+  <main class="right">
+    <section class="card mapcard">
+      <div id="map"></div>
+      <div class="timebar" id="timebar">
+        <div class="sliderlabel"><span id="yrLabel">Treated through –</span>
+          <button class="chip" id="clearYear" type="button" hidden>Show all years</button></div>
+        <div class="sliderrow">
+          <button class="chip" id="play" type="button">▶ Play</button>
+          <input type="range" id="yr" min="2000" max="2026" value="2026" step="1">
+        </div>
+      </div>
+    </section>
+
+
+    <section class="charts">
+      <div class="card"><h2>Percent of HIN treated by year <span class="sub">(click a bar to show only that year)</span></h2><div class="cv"><canvas id="c1"></canvas></div></div>
+      <div class="card"><h2>Percent of HIN treated</h2><div class="cv"><canvas id="c2"></canvas></div></div>
+    </section>
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/proj4js/2.9.2/proj4.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
