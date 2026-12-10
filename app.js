@@ -19,7 +19,7 @@
   var label = function (k) { return NAMES[k] || k; };
 
   // One color per treatment (red/green are reserved for HIN / treated HIN, cyan for the selected segment)
-  var PALETTE = ['#FFCF12', '#4dabf7', '#f783ac', '#ff922b', '#b197fc', '#e599f7', '#d9a066', '#adb5bd', '#ffd8a8', '#74c0fc'];
+  var PALETTE = ['#FFCF12', '#4dabf7', '#b0c926', '#fff9a8', '#5e5f12', '#ce0cfa', '#d9a066', '#c6d7e9', '#13b47f', '#74c0fc'];
   var MULTI = '#ffffff', HILITE = '#00e5ff';
 
   // ---------- Map ----------
