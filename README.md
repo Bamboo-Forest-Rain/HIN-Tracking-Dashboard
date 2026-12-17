@@ -1,12 +1,3 @@
-# High Injury Network Progress Dashboard
-
-Static website (HTML + CSS + JavaScript). No build step and no API keys.
-
-## Host on GitHub Pages
-1. Upload this whole folder to a GitHub repository (keep `data/streets_slim.geojson` in place).
-2. **Settings → Pages**: Source = *Deploy from a branch*, Branch = `main`, folder = `/ (root)`.
-3. The site goes live at `https://<user>.github.io/<repo>/`.
-
 ## Yearly data update
 ```
 install.packages(c("sf", "jsonlite"))   # once, in R
